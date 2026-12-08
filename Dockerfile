@@ -1,5 +1,5 @@
 # Stage 1: Build frontend (Vite) and backend (esbuild)
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -9,7 +9,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Lean production runtime
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 
 ENV NODE_ENV=production
