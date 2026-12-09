@@ -1,6 +1,6 @@
 # Latauskaveri
 
-An EV **home AC charging** planner and electricity cost optimizer built with React, Vite, and Express. Includes live Finnish electricity spot prices ([porssisahko.net](https://porssisahko.net)), transfer tariff estimation, and smart start-time recommendations.
+A lightweight EV **home AC charging** planner and electricity cost optimizer built with **vanilla TypeScript**, **Vite**, and a **zero-dependency Node.js server**. Includes live Finnish electricity spot prices ([porssisahko.net](https://porssisahko.net)), Caruna transfer tariff estimation, and cheapest start-time suggestions.
 
 **Live app:** https://latauskaveri.johei.fi
 
@@ -19,25 +19,27 @@ All settings are saved automatically in your browser (`localStorage`). Start by 
 | --- | --- | --- |
 | **Ajoneuvo** *(Vehicle)* | Car profile & losses | Battery capacity (kWh), average consumption (kWh/100 km), charging efficiency (%), and standby overhead (W). |
 | **Laturi** *(Charger)* | Home AC charger | 1-phase or 3-phase, current (`8 / 10 / 13 / 16 A`), and vehicle AC current limit (%). |
-| **Sähkösopimus** *(Electricity)* | Pricing & transfer | Spot pricing (**Pörssisähkö** + margin) or fixed price (**Kiinteä hinta**), VAT (25.5%), and transfer tariff (Caruna Oy / Espoo, general or night transfer). |
-| **Laskuri** *(Calculator)* | Daily session planner | Current & target battery %, limit by target % (**Tavoitevaraus**) or time window (**Aikaikkuna**), and start day/time (**Tänään** / **Huomenna**). |
+| **Sähkö** *(Electricity)* | Pricing & transfer | Spot pricing (**Pörssisähkö** + margin) or fixed price (**Kiinteä**), VAT (25.5%), Caruna Oy / Espoo general or night transfer, and hourly / 15-min spot price list. |
+| **Laskuri** *(Calculator)* | Daily session planner | Current & target battery %, limit by target % (**Tavoitevaraus**) or time window (**Aikaikkuna**), start day/time (**Tänään** / **Huomenna**), and 1-tap cheapest start-time suggestion (**Optimoitu aikaehdotus**). |
 
 ### What it shows
 
-- **Sticky top summary** (always visible):
+- **Sticky top HUD** (always visible):
   - **Time estimate (*Arvioitu aika*):** Total duration, estimated completion time (*Valmis*), and estimated added range (+km).
   - **Cost estimate (*Arvioitu hinta*):** Total session cost (€), estimated driving cost per 100 km, and battery % added.
-- **Detailed breakdown** on the **Laskuri** tab:
-  - Grid energy billed vs. energy stored in the battery vs. charging & standby losses (kWh and %).
-  - Price breakdown per kWh (spot/fixed electricity, margin, transfer fee, electricity tax).
-  - **Smart start-time optimizer (*Älykäs Latausoptimointi*):** When using spot pricing, suggests the cheapest start time today/tomorrow and lets you compare alternative start hours.
+- **Smart start-time suggestion (*Optimoitu aikaehdotus*):** When using spot pricing, calculates the cheapest start window across today and tomorrow with a 1-tap **Käytä ehdotusta** button.
 
 ## Run locally
 
+Build and run with the built-in Node 22 server (zero runtime dependencies):
+
 ```bash
 npm install
-npm run dev
+npm run build
+npm start
 ```
+
+For hot-reloading development, run the API server (`npm run server`) alongside Vite (`npm run dev`).
 
 Or with Docker:
 
