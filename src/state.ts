@@ -65,11 +65,69 @@ function readLegacy<T>(key: string, fallback: T): T {
   }
 }
 
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const VALID_TABS: readonly TabId[] = ['calc', 'vehicle', 'charger', 'electricity'];
+const VALID_AMPS = [8, 10, 13, 16] as const;
+
+function sanitizeNum(val: unknown, fallback: number, min: number, max: number): number {
+  const n = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function sanitizeTime(val: unknown, fallback: string): string {
+  return typeof val === 'string' && TIME_RE.test(val) ? val : fallback;
+}
+
+function sanitizeState(raw: Partial<Record<keyof AppState, unknown>>): AppState {
+  const startSoc = Math.round(sanitizeNum(raw.startSoc, DEFAULT_STATE.startSoc, 0, 99));
+  let targetSoc = Math.round(sanitizeNum(raw.targetSoc, DEFAULT_STATE.targetSoc, 1, 100));
+  if (targetSoc <= startSoc) targetSoc = Math.min(100, startSoc + 1);
+
+  const ampsRaw = Number(raw.acAmps);
+  const acAmps = (VALID_AMPS as readonly number[]).includes(ampsRaw)
+    ? ampsRaw
+    : DEFAULT_STATE.acAmps;
+
+  return {
+    activeTab: VALID_TABS.includes(raw.activeTab as TabId)
+      ? (raw.activeTab as TabId)
+      : DEFAULT_STATE.activeTab,
+    startSoc,
+    targetSoc,
+    limitMode: raw.limitMode === 'time_range' ? 'time_range' : 'soc',
+    startDayOffset: raw.startDayOffset === 1 ? 1 : 0,
+    startTime: sanitizeTime(raw.startTime, DEFAULT_STATE.startTime),
+    endTime: sanitizeTime(raw.endTime, DEFAULT_STATE.endTime),
+    acPhases: raw.acPhases === 1 ? 1 : 3,
+    acAmps,
+    acLimitPct: Math.round(sanitizeNum(raw.acLimitPct, DEFAULT_STATE.acLimitPct, 50, 100)),
+    batteryKwh: sanitizeNum(raw.batteryKwh, DEFAULT_STATE.batteryKwh, 1, 300),
+    consumptionKwh100: sanitizeNum(raw.consumptionKwh100, DEFAULT_STATE.consumptionKwh100, 1, 100),
+    efficiencyPct: Math.round(sanitizeNum(raw.efficiencyPct, DEFAULT_STATE.efficiencyPct, 70, 98)),
+    overheadKw: sanitizeNum(raw.overheadKw, DEFAULT_STATE.overheadKw, 0, 1.5),
+    useSpot: typeof raw.useSpot === 'boolean' ? raw.useSpot : DEFAULT_STATE.useSpot,
+    fixedPriceCents: sanitizeNum(raw.fixedPriceCents, DEFAULT_STATE.fixedPriceCents, 0, 500),
+    marginCents: sanitizeNum(raw.marginCents, DEFAULT_STATE.marginCents, 0, 100),
+    includeVat: typeof raw.includeVat === 'boolean' ? raw.includeVat : DEFAULT_STATE.includeVat,
+    carunaRegion: raw.carunaRegion === 'ESPOO' ? 'ESPOO' : 'OY',
+    transferProduct: raw.transferProduct === 'GENERAL' ? 'GENERAL' : 'NIGHT',
+    priceResolution: raw.priceResolution === '15min' ? '15min' : 'hourly',
+    includeTransferInList:
+      typeof raw.includeTransferInList === 'boolean'
+        ? raw.includeTransferInList
+        : DEFAULT_STATE.includeTransferInList,
+  };
+}
+
 export function loadState(): AppState {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      return { ...DEFAULT_STATE, ...(JSON.parse(saved) as Partial<AppState>) };
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        return sanitizeState(parsed as Partial<Record<keyof AppState, unknown>>);
+      }
     }
     // Migrate from v1 keys if present
     const legacyCar = readLegacy<{ batteryCapacityKwh?: number; consumptionRate?: number } | null>(
@@ -77,8 +135,7 @@ export function loadState(): AppState {
       null
     );
     const amps = readLegacy<number>('latauskaveri_ac_amps', DEFAULT_STATE.acAmps);
-    return {
-      ...DEFAULT_STATE,
+    return sanitizeState({
       startSoc: readLegacy('latauskaveri_start_soc', DEFAULT_STATE.startSoc),
       targetSoc: readLegacy('latauskaveri_target_soc', DEFAULT_STATE.targetSoc),
       limitMode: readLegacy('latauskaveri_limit_mode', DEFAULT_STATE.limitMode),
@@ -104,7 +161,7 @@ export function loadState(): AppState {
         'latauskaveri_include_transfer_in_list',
         DEFAULT_STATE.includeTransferInList
       ),
-    };
+    });
   } catch {
     return { ...DEFAULT_STATE };
   }

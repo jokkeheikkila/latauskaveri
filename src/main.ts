@@ -318,29 +318,31 @@ function renderTabHTML(
           </div>
         </div>
 
+        <div class="row-control">
+          <span class="label">Aloituspäivä</span>
+          <div class="seg">
+            <button type="button" data-day="0" class="seg-btn ${state.startDayOffset === 0 ? 'active' : ''}">Tänään</button>
+            <button type="button" data-day="1" class="seg-btn ${state.startDayOffset === 1 ? 'active' : ''}" ${state.useSpot && !tomorrowReady ? 'disabled title="Huomisen hinnat julkaistaan klo 13.45 jälkeen"' : ''}>Huomenna</button>
+          </div>
+        </div>
+
         <div class="${state.limitMode === 'time_range' ? 'grid-2' : ''}" style="display:grid;gap:12px">
           <div class="field">
-            <div class="field-head">
-              <span class="label">Aloitusaika</span>
-              <div class="seg">
-                <button type="button" data-day="0" class="seg-btn ${state.startDayOffset === 0 ? 'active' : ''}">Tänään</button>
-                <button type="button" data-day="1" class="seg-btn ${state.startDayOffset === 1 ? 'active' : ''}" ${state.useSpot && !tomorrowReady ? 'disabled title="Huomisen hinnat julkaistaan klo 13.45 jälkeen"' : ''}>Huomenna</button>
-              </div>
-            </div>
+            <label class="label" for="in-start-time">Aloitusaika</label>
             <input id="in-start-time" type="time" value="${state.startTime}" class="input-box ${sim.isPastTime ? 'past' : ''}" />
-            ${sim.isPastTime ? `<p class="warn-text">Aloitusaika on jo mennyt tänään</p>` : ''}
           </div>
 
           ${
             state.limitMode === 'time_range'
               ? `
             <div class="field">
-              <div class="field-head"><span class="label">Lopetusaika</span></div>
+              <label class="label" for="in-end-time">Lopetusaika</label>
               <input id="in-end-time" type="time" value="${state.endTime}" class="input-box" />
             </div>`
               : ''
           }
         </div>
+        ${sim.isPastTime ? `<p class="warn-text">Aloitusaika on jo mennyt tänään</p>` : ''}
 
         <div id="optimizer-slot">${renderOptimizerHTML(sim, cheapest)}</div>
       </section>
